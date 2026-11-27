@@ -11,6 +11,7 @@ import { Tracer, newRunId } from './tracer.js';
 import { loadState, saveState, updateStatus } from './state.js';
 import { fetchAll } from './fetchers.js';
 import { scanFirewall } from './firewall.js';
+import { findDateConflicts } from './conflicts.js';
 import { contentHash, loadIndex, saveIndex, isDuplicate, addToIndex } from './dedupe.js';
 import { scoreItem } from './scorer.js';
 import { writeNote } from './notetaker.js';
@@ -89,6 +90,13 @@ export async function runOnce({ root, argv = [], now = new Date() } = {}) {
       }
       if (fw.verdict === 'suspicious') {
         tracer.event('item.suspicious', { itemId: item.id, flags: fw.flags }, 'firewall');
+      }
+
+      // Conflicting dates — flag, never silently pick one version.
+      const conflicts = findDateConflicts(`${item.title}\n${item.summary}`);
+      if (conflicts.conflicting) {
+        item.conflicts = conflicts.dates;
+        tracer.event('item.conflicting-sources', { itemId: item.id, dates: conflicts.dates }, 'conflicts');
       }
 
       // Dedupe — content hash vs library index.
