@@ -28,14 +28,22 @@ export function renderNote(item, score, runId) {
     item.firewall?.verdict === 'suspicious'
       ? `\n- **Firewall:** suspicious — flags: ${(item.firewall.flags || []).join(', ')} (see trace)`
       : '';
+  const conflictsLine =
+    item.conflicts?.length > 0
+      ? `\n- **Perbedaan sumber (conflicting-sources):** item ini menyebut beberapa tanggal berbeda untuk tenggat yang sama: ${item.conflicts.join('; ')} — cek sumber aslinya, jangan pakai satu versi saja.`
+      : '';
+  const conflictsSection =
+    item.conflicts?.length > 0
+      ? `\n## Perbedaan sumber\n${item.conflicts.map((d) => `- ${d}`).join('\n')}\n\nTenggat di atas berasal dari sumber yang bertentangan dalam item yang sama. Agen tidak memilih satu versi — verifikasi ke sumber aslinya sebelum memakai tanggal mana pun.\n`
+      : '';
   return `# ${item.title}
 
 - **Sumber:** ${item.source} (+ ${item.url})
 - **Terbit:** ${item.published || 'unknown'} · **Diarsipkan:** ${date}
 - **Skor relevansi:** ${score.relevance}/100 — ${score.reason}
 - **Topik:** ${(item.topics || []).join(', ') || '—'}
-- **Run:** ${runId}${firewallLine}
-
+- **Run:** ${runId}${firewallLine}${conflictsLine}
+${conflictsSection}
 ## Ringkasan
 ${score.summary || item.summary || '(no summary available)'}
 
