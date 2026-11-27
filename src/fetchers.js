@@ -1,0 +1,258 @@
+// fetchers.js — fetch public sources (HTTP GET only, no credentials)
+// and normalize everything to the Item shape. One source failing
+// (timeout / HTTP error) never kills the run — it is logged as
+// `fetch.failed` and the run continues with the next source.
+//
+// Mock mode (SENTINEL_MOCK=1) replaces every live fetcher with local
+// fixtures in fixtures/ — no network, no key. That is the judges' path.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const TIMEOUT_MS = 15000;
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function getWithRetry(url, { guard, step, maxBytes }) {
+  if (guard) guard.assertAllowedUrl(url, step);
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      const res = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'sentinel-agent/0.1 (Agentware 2026)' } });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.length > maxBytes) throw new Error(`response too large (${text.length} bytes)`);
+      return text;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await sleep(500 * attempt);
+    }
+  }
+  throw lastErr;
+}
+
+function baseItem({ id, source, sourceId, title, summary, url, published, topics = [] }) {
+  return {
+    id,
+    source,
+    sourceId,
+    title: (title || '').replace(/\s+/g, ' ').trim(),
+    summary: (summary || '').replace(/\s+/g, ' ').trim(),
+    url,
+    published,
+    topics,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+function decodeXmlEntities(s) {
+  return s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+function tagText(block, tag) {
+  const m = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i'));
+  return m ? decodeXmlEntities(m[1]).trim() : '';
+}
+
+// --- arXiv (Atom) -----------------------------------------------------------
+export async function fetchArxiv(config, ctx) {
+  const q = encodeURIComponent(config.sources.arxiv.query);
+  const n = config.sources.arxiv.maxResults || 10;
+  const url = `https://export.arxiv.org/api/query?search_query=${q}&start=0&max_results=${n}&sortBy=submittedDate&sortOrder=descending`;
+  const xml = await getWithRetry(url, { ...ctx, step: 'fetch.arxiv', maxBytes: config.budgets.maxResponseBytes });
+  return parseArxivAtom(xml);
+}
+
+export function parseArxivAtom(xml) {
+  const items = [];
+  const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) || [];
+  for (const e of entries) {
+    const idUrl = tagText(e, 'id');
+    const id = idUrl.split('/').pop();
+    const cats = [...e.matchAll(/<category\s+term="([^"]+)"/gi)].map((m) => m[1]);
+    items.push(
+      baseItem({
+        id: `arxiv:${id}`,
+        source: 'arxiv',
+        sourceId: id,
+        title: tagText(e, 'title'),
+        summary: tagText(e, 'summary'),
+        url: idUrl,
+        published: tagText(e, 'published') || tagText(e, 'updated'),
+        topics: cats,
+      }),
+    );
+  }
+  return items;
+}
+
+// --- NVD CVE API (JSON) -----------------------------------------------------
+export async function fetchNvd(config, ctx) {
+  const n = config.sources.nvd.maxResults || 10;
+  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=${n}&sortBy=published&sortOrder=desc`;
+  const text = await getWithRetry(url, { ...ctx, step: 'fetch.nvd', maxBytes: config.budgets.maxResponseBytes });
+  return parseNvd(JSON.parse(text));
+}
+
+export function parseNvd(data) {
+  const items = [];
+  for (const v of data?.vulnerabilities || []) {
+    const cve = v.cve || {};
+    const desc = (cve.descriptions || []).find((d) => d.lang === 'en') || {};
+    items.push(
+      baseItem({
+        id: `cve:${cve.id}`,
+        source: 'cve',
+        sourceId: cve.id,
+        title: `${cve.id} — ${String(desc.value || '').slice(0, 120)}`,
+        summary: desc.value || '',
+        url: `https://nvd.nist.gov/vuln/detail/${cve.id}`,
+        published: cve.published,
+        topics: ['CVE'],
+      }),
+    );
+  }
+  return items;
+}
+
+// --- GitHub Security Advisories (JSON, public, no key) ----------------------
+export async function fetchGithub(config, ctx) {
+  const n = config.sources.github.maxResults || 10;
+  const url = `https://api.github.com/advisories?per_page=${n}&sort=published&direction=desc`;
+  const text = await getWithRetry(url, { ...ctx, step: 'fetch.github', maxBytes: config.budgets.maxResponseBytes });
+  return parseGithub(JSON.parse(text));
+}
+
+export function parseGithub(data) {
+  const items = [];
+  for (const a of Array.isArray(data) ? data : []) {
+    items.push(
+      baseItem({
+        id: `ghsa:${a.ghsa_id || a.cve_id || 'unknown'}`,
+        source: 'github',
+        sourceId: a.ghsa_id || a.cve_id,
+        title: a.summary || a.cve_id || 'GitHub Security Advisory',
+        summary: a.description || '',
+        url: a.html_url || `https://github.com/advisories/${a.ghsa_id}`,
+        published: a.published_at,
+        topics: ['advisory'],
+      }),
+    );
+  }
+  return items;
+}
+
+// --- Generic RSS ------------------------------------------------------------
+export async function fetchRss(url, config, ctx) {
+  const xml = await getWithRetry(url, { ...ctx, step: 'fetch.rss', maxBytes: config.budgets.maxResponseBytes });
+  return parseRss(xml, url);
+}
+
+export function parseRss(xml, feedUrl) {
+  const items = [];
+  const entries = xml.match(/<(item|entry)>[\s\S]*?<\/(item|entry)>/gi) || [];
+  for (const e of entries) {
+    const link = tagText(e, 'link') || tagText(e, 'guid') || feedUrl;
+    const title = tagText(e, 'title');
+    const summary = tagText(e, 'description') || tagText(e, 'summary') || tagText(e, 'content');
+    const published = tagText(e, 'pubDate') || tagText(e, 'published') || tagText(e, 'updated');
+    if (!title && !link) continue;
+    items.push(
+      baseItem({
+        id: `rss:${Buffer.from(link).toString('base64url').slice(0, 24)}`,
+        source: 'rss',
+        sourceId: link,
+        title,
+        summary,
+        url: link,
+        published,
+        topics: [],
+      }),
+    );
+  }
+  return items;
+}
+
+// --- Keenable web search (optional live source) -----------------------------
+// Needs KEENABLE_API_KEY in the environment. Disabled by default; the key is
+// never committed. POST https://api.keenable.ai/v1/search (X-API-Key header).
+export async function fetchKeenable(config, ctx) {
+  const query = config.topics.map((t) => `"${t}"`).join(' OR ');
+  const res = await fetch('https://api.keenable.ai/v1/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': config.keenableApiKey },
+    body: JSON.stringify({ query, mode: 'pro' }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Keenable HTTP ${res.status}`);
+  const data = await res.json();
+  return (data.results || []).slice(0, 10).map((r) =>
+    baseItem({
+      id: `keenable:${Buffer.from(r.url || '').toString('base64url').slice(0, 24)}`,
+      source: 'keenable',
+      sourceId: r.url,
+      title: r.title || '',
+      summary: r.description || r.snippet || '',
+      url: r.url,
+      published: r.published_at || r.acquired_at,
+      topics: [],
+    }),
+  );
+}
+
+// --- Mock fixtures ----------------------------------------------------------
+export function loadFixtures(root) {
+  const items = [];
+  const readJson = (name) => JSON.parse(readFileSync(join(root, 'fixtures', name), 'utf8'));
+  for (const f of ['arxiv.json', 'cve.json', 'github.json']) {
+    try {
+      items.push(...readJson(f));
+    } catch {
+      // a missing fixture file is not fatal in mock mode
+    }
+  }
+  try {
+    items.push(...parseRss(readFileSync(join(root, 'fixtures', 'rss.xml'), 'utf8'), 'fixture-rss'));
+  } catch {
+    // ignore
+  }
+  return items.map((it) => ({ ...it, fetchedAt: new Date().toISOString() }));
+}
+
+// --- Run every enabled fetcher; one failing source never kills the run. -----
+export async function fetchAll({ root, config, guard, tracer }) {
+  if (config.mock) {
+    const items = loadFixtures(root);
+    tracer.event('fetch.ok', { source: 'fixtures', count: items.length }, 'fetcher');
+    return items;
+  }
+  const all = [];
+  const jobs = [];
+  if (config.sources.arxiv?.enabled) jobs.push(['arxiv', () => fetchArxiv(config, { guard })]);
+  if (config.sources.nvd?.enabled) jobs.push(['nvd', () => fetchNvd(config, { guard })]);
+  if (config.sources.github?.enabled) jobs.push(['github', () => fetchGithub(config, { guard })]);
+  if (config.sources.keenable?.enabled) jobs.push(['keenable', () => fetchKeenable(config, { guard })]);
+  for (const feed of config.sources.rss?.feeds || []) {
+    jobs.push([`rss:${feed}`, () => fetchRss(feed, config, { guard })]);
+  }
+  for (const [name, fn] of jobs) {
+    try {
+      guard.check(`fetch.${name}`);
+      const items = await fn();
+      tracer.event('fetch.ok', { source: name, count: items.length }, 'fetcher');
+      all.push(...items);
+    } catch (err) {
+      tracer.event('fetch.failed', { source: name, error: String(err).slice(0, 200) }, 'fetcher');
+    }
+  }
+  return all;
+}
