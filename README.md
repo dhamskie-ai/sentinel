@@ -23,8 +23,8 @@ All of it unattended, from trigger to result, with a full audit trail.
    via env vars — or a deterministic mock scorer with no key at all).
 6. **Files** each new item as a structured Markdown note in `library/`.
 7. **Briefs** — on Fridays (or `--brief`), compiles the weekly reading brief.
-8. **Stops** — on completion, on budget exhaustion, or the instant the kill
-   switch is pressed. Every stop is recorded in the trace.
+8. **Stops** — on completion, on budget exhaustion, or within seconds of
+   the kill switch being pressed. Every stop is recorded in the trace.
 
 ## Quickstart (judges: under 15 minutes, no API key needed)
 
@@ -69,7 +69,7 @@ an empty `.env`.
 | `KEENABLE_API_KEY` | Enables the optional Keenable web-search source | — (disabled) |
 | `SENTINEL_MOCK` | `1` = fixtures instead of live sources | `0` |
 | `SENTINEL_STOP` | `1` = kill switch engaged | `0` |
-| `SENTINEL_TOPICS` | Comma-separated watch topics | `cs.CR, CVE, advisories` |
+| `SENTINEL_TOPICS` | Comma-separated watch topics | `prompt injection, LLM security, CVE, supply chain, agent security` |
 | `SENTINEL_MIN_SCORE` | Relevance threshold for archiving (0–100) | `50` |
 
 See `config.json` for budgets (max items/run, max LLM calls/run, max run
