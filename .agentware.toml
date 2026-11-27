@@ -1,0 +1,4 @@
+# Agentware 2026 — submission metadata for SENTINEL.
+# Track entered + one-line pitch (per the brief's submission layout).
+track = "Research & Study"
+pitch = "Research watch agent: files new papers, CVEs and advisories into a library with notes and a weekly brief, quarantining prompt-injection traps before they reach it."
