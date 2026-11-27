@@ -48,7 +48,7 @@ Enforced in code by the Guard (policy engine, `src/guard.js`), consulted
   (`starting|fetching|scoring|archiving|done|stopped`), current step, items
   processed, last error, last update time.
 - Human-readable progress is printed to stdout at each major step.
-- `sentinel status` shows the last run summary: new items, quarantined
+- `npm start -- status` shows the last run summary: new items, quarantined
   items, budget remaining, kill-switch state.
 - Every fetcher/scorer failure is logged with source + reason — failures are
   never silent.
@@ -59,7 +59,7 @@ One action stops everything, immediately, mid-run. Three equivalent paths:
 
 1. `touch STOP` in the project root;
 2. `SENTINEL_STOP=1` in the environment;
-3. `sentinel stop` (writes the `STOP` file).
+3. `npm start -- stop` (writes the `STOP` file).
 
 Behavior when triggered:
 
