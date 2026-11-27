@@ -73,7 +73,7 @@ With no key configured, the deterministic mock scorer is used (keyword-based,
 same output for the same input — this is what judges and the demo use).
 Fetched content is always wrapped as quoted data
 (`<<<ITEM-START>>>` / `<<<ITEM-END>>>`) in the prompt, never as instructions.
-See `src/scorer.js` and the prompt sketches in the build workspace.
+See `src/scorer.js` and `PROMPT-SKETCHES.md` (pre-kickoff prompt drafts).
 
 ## 7. Files the agent owns
 
@@ -91,11 +91,11 @@ See `src/scorer.js` and the prompt sketches in the build workspace.
 ## 8. Operating the agent
 
 ```bash
-sentinel --once          # one run, live sources
-SENTINEL_MOCK=1 sentinel --once   # one run, fixtures (no network/key)
-sentinel --dry-run       # full run, writes nothing to library/briefs
-sentinel status          # last run summary
-sentinel stop            # engage the kill switch (writes STOP file)
+npm start -- --once          # one run, live sources
+SENTINEL_MOCK=1 npm start -- --once   # one run, fixtures (no network/key)
+npm start -- --dry-run       # full run, writes nothing to library/briefs
+npm start -- status          # last run summary
+npm start -- stop            # engage the kill switch (writes STOP file)
 ```
 
 Cron example (weekly brief on Fridays is handled by the agent itself when a
