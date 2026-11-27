@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Research Radar (fixture)</title>
+    <link>https://example.org/research-radar</link>
+    <description>Mock RSS feed for Sentinel offline runs.</description>
+    <item>
+      <title>Quantum Error Correction Breakthrough Enables 1000-Qubit Processors</title>
+      <link>https://example.org/quantum-1000-qubit</link>
+      <description>Researchers report a new error-correction code that brings fault-tolerant quantum computing closer, with a 1000-qubit processor demonstrated in the lab.</description>
+      <pubDate>Thu, 27 Nov 2026 07:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
