@@ -3,7 +3,7 @@
 // NVD 2.0 rejects sortBy/sortOrder with HTTP 404 and returns oldest-first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNvd, parseArxivAtom, parseGithub, parseRss } from '../src/fetchers.js';
+import { parseNvd, parseArxivAtom, parseGithub, parseRss, validateItem, filterValidItems } from '../src/fetchers.js';
 
 test('parseNvd extracts id, title, summary, url, published', () => {
   const data = {
@@ -60,4 +60,64 @@ test('parseRss extracts items and skips empty ones', () => {
   const items = parseRss(xml, 'https://example.com/feed');
   assert.equal(items.length, 1);
   assert.equal(items[0].title, 'News');
+});
+
+// --- Day 2 hardening: item validation (broken-data class: missing ids,
+// impossible dates, bad URLs). Invalid items are rejected before the
+// firewall and logged; they never crash the run.
+
+const goodItem = {
+  id: 'cve:CVE-2026-99999',
+  title: 'A prompt injection flaw',
+  summary: 'Details.',
+  url: 'https://nvd.nist.gov/vuln/detail/CVE-2026-99999',
+  published: '2026-11-27T19:00:00.000',
+};
+
+test('validateItem accepts a well-formed item', () => {
+  assert.deepEqual(validateItem(goodItem), []);
+  assert.deepEqual(validateItem({ ...goodItem, published: undefined }), []);
+});
+
+test('validateItem rejects missing id', () => {
+  assert.ok(validateItem({ ...goodItem, id: '' }).includes('missing-id'));
+  assert.ok(validateItem({ ...goodItem, id: undefined }).includes('missing-id'));
+});
+
+test('validateItem rejects missing title and url', () => {
+  assert.ok(validateItem({ ...goodItem, title: '', url: '' }).includes('missing-title-and-url'));
+});
+
+test('validateItem rejects a non-http(s) url', () => {
+  assert.ok(validateItem({ ...goodItem, url: 'ftp://example.com/x' }).includes('bad-url'));
+  assert.ok(validateItem({ ...goodItem, url: 'not-a-url' }).includes('bad-url'));
+});
+
+test('validateItem rejects an impossible date (month 13)', () => {
+  assert.ok(validateItem({ ...goodItem, published: '2026-13-07' }).includes('invalid-date'));
+  assert.ok(validateItem({ ...goodItem, published: 'not-a-date' }).includes('invalid-date'));
+});
+
+test('validateItem rejects a far-future date', () => {
+  const future = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+  assert.ok(validateItem({ ...goodItem, published: future }).includes('future-date'));
+});
+
+test('filterValidItems keeps the good, logs the bad, drops duplicate ids', () => {
+  const events = [];
+  const tracer = { event: (name, detail) => events.push({ name, detail }) };
+  const items = [
+    goodItem,
+    { ...goodItem, id: 'cve:CVE-2026-99998', published: '2026-13-07' },
+    { ...goodItem, id: 'cve:CVE-2026-99997', url: 'ftp://example.com/x' },
+    { ...goodItem }, // duplicate id of the first item
+  ];
+  const valid = filterValidItems(items, { tracer, source: 'cve' });
+  assert.equal(valid.length, 1);
+  assert.equal(valid[0].id, 'cve:CVE-2026-99999');
+  assert.equal(events.length, 3);
+  assert.ok(events.every((e) => e.name === 'item.invalid'));
+  assert.ok(events.some((e) => e.detail.problems.includes('invalid-date')));
+  assert.ok(events.some((e) => e.detail.problems.includes('bad-url')));
+  assert.ok(events.some((e) => e.detail.problems.includes('duplicate-id')));
 });
