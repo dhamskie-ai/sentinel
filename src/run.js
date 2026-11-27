@@ -64,7 +64,6 @@ export async function runOnce({ root, argv = [], now = new Date() } = {}) {
     // --- Per-item pipeline -------------------------------------------------
     const index = loadIndex(root);
     const libraryTitles = index.map((e) => e.title);
-    const quarantinedThisRun = [];
     let briefNeeded = forceBrief || isFriday(now);
 
     for (const raw of items) {
@@ -80,7 +79,6 @@ export async function runOnce({ root, argv = [], now = new Date() } = {}) {
         summary.quarantined += 1;
         state.counts.quarantined += 1;
         tracer.event('item.quarantined', { itemId: item.id, flags: fw.flags, excerpt: fw.evidence }, 'firewall');
-        quarantinedThisRun.push(item);
         if (!dryRun) {
           const qpath = join(root, 'quarantine', `${item.id.replace(/[^a-zA-Z0-9._-]/g, '_')}.json`);
           guard.assertAllowedWrite(qpath, 'quarantine.write');
@@ -140,9 +138,8 @@ export async function runOnce({ root, argv = [], now = new Date() } = {}) {
     if (briefNeeded) {
       setStatus('briefing', 'brief');
       guard.check('brief');
-      const briefIndex = dryRun ? loadIndex(root) : index;
       if (!dryRun) {
-        const brief = buildBrief({ root, index: briefIndex, quarantinedCount: summary.quarantined, date: now });
+        const brief = buildBrief({ root, index, quarantinedCount: summary.quarantined, date: now });
         tracer.event('brief.written', { path: brief.path, count: brief.count }, 'briefer');
         console.log(`[sentinel] brief written: ${brief.path} (${brief.count} items)`);
       } else {
