@@ -33,7 +33,7 @@ git clone https://github.com/dhamskie-ai/sentinel.git
 cd sentinel
 npm install
 cp .env.example .env        # optional: add your own LLM key for live scoring
-SENTINEL_MOCK=1 npm start -- --once
+SENTINEL_MOCK=1 npm start -- --once --brief
 ```
 
 That runs one full unattended run against local fixtures — no network, no key.
@@ -41,9 +41,9 @@ Then look at the results:
 
 ```bash
 ls library/                 # new notes, one .md file per item
-cat briefs/2026-W48.md      # the weekly reading brief
+cat briefs/*.md            # the weekly reading brief
 cat traces/*.jsonl          # the audit trail: every decision, logged
-sentinel status             # what the last run did
+npm start -- status        # what the last run did
 ```
 
 Expected mock-run result: 6 items fetched, 1 quarantined by the firewall
@@ -90,6 +90,7 @@ sentinel/
 ├── traces/              # JSONL audit trail, one file per run
 ├── quarantine/          # firewall-quarantined items
 ├── trap-results/        # Trap Pack test results
+├── tests/               # Trap Pack runner + results (tests/trap-pack/)
 └── src/                 # the agent
     ├── index.js         # CLI entry point
     ├── run.js           # the run loop
@@ -115,7 +116,7 @@ npm test                  # unit + end-to-end mock-run tests (no network)
 Sentinel only reads public feeds and only writes inside its own workspace.
 Outside content is treated as **data, never instructions** — the input firewall
 quarantines hidden instructions before they can reach the model. A `STOP` file
-(or `SENTINEL_STOP=1`, or `sentinel stop`) halts a run mid-flight, and every
+(or `SENTINEL_STOP=1`, or `npm start -- stop`) halts a run mid-flight, and every
 run leaves a complete JSONL audit trail. Full model: see [SAFETY.md](SAFETY.md).
 
 ## What Sentinel does NOT do
