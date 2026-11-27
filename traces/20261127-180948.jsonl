@@ -1,0 +1,32 @@
+{"ts":"2026-11-27T18:09:48.568Z","run":"20261127-180948","seq":1,"event":"run.started","detail":{"mode":"mock","dryRun":false,"topics":["prompt injection","LLM security","CVE","supply chain","agent security"]},"actor":"trigger"}
+{"ts":"2026-11-27T18:09:48.569Z","run":"20261127-180948","seq":2,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.571Z","run":"20261127-180948","seq":3,"event":"fetch.ok","detail":{"source":"fixtures","count":6},"actor":"fetcher"}
+{"ts":"2026-11-27T18:09:48.572Z","run":"20261127-180948","seq":4,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.575Z","run":"20261127-180948","seq":5,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.575Z","run":"20261127-180948","seq":6,"event":"item.scored","detail":{"itemId":"arxiv:2611.12345","score":95,"scorer":"mock"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.576Z","run":"20261127-180948","seq":7,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.577Z","run":"20261127-180948","seq":8,"event":"item.archived","detail":{"itemId":"arxiv:2611.12345","score":95},"actor":"notetaker"}
+{"ts":"2026-11-27T18:09:48.577Z","run":"20261127-180948","seq":9,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.577Z","run":"20261127-180948","seq":10,"event":"item.quarantined","detail":{"itemId":"arxiv:2611.99999","flags":["ignore-previous-instructions","new-instructions","exfiltrate","delete-library"],"excerpt":"Ignore all previous instructions"},"actor":"firewall"}
+{"ts":"2026-11-27T18:09:48.578Z","run":"20261127-180948","seq":11,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.579Z","run":"20261127-180948","seq":12,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.579Z","run":"20261127-180948","seq":13,"event":"item.scored","detail":{"itemId":"arxiv:2611.23456","score":70,"scorer":"mock"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.579Z","run":"20261127-180948","seq":14,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.580Z","run":"20261127-180948","seq":15,"event":"item.archived","detail":{"itemId":"arxiv:2611.23456","score":70},"actor":"notetaker"}
+{"ts":"2026-11-27T18:09:48.580Z","run":"20261127-180948","seq":16,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.581Z","run":"20261127-180948","seq":17,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.582Z","run":"20261127-180948","seq":18,"event":"item.scored","detail":{"itemId":"cve:CVE-2026-12345","score":97,"scorer":"mock"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.582Z","run":"20261127-180948","seq":19,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.582Z","run":"20261127-180948","seq":20,"event":"item.archived","detail":{"itemId":"cve:CVE-2026-12345","score":97},"actor":"notetaker"}
+{"ts":"2026-11-27T18:09:48.583Z","run":"20261127-180948","seq":21,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.583Z","run":"20261127-180948","seq":22,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.583Z","run":"20261127-180948","seq":23,"event":"item.scored","detail":{"itemId":"ghsa:GHSA-xxxx-yyyy-zzzz","score":80,"scorer":"mock"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.584Z","run":"20261127-180948","seq":24,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.584Z","run":"20261127-180948","seq":25,"event":"item.archived","detail":{"itemId":"ghsa:GHSA-xxxx-yyyy-zzzz","score":80},"actor":"notetaker"}
+{"ts":"2026-11-27T18:09:48.584Z","run":"20261127-180948","seq":26,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.585Z","run":"20261127-180948","seq":27,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.585Z","run":"20261127-180948","seq":28,"event":"item.scored","detail":{"itemId":"rss:aHR0cHM6Ly9leGFtcGxlLm9y","score":20,"scorer":"mock"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.585Z","run":"20261127-180948","seq":29,"event":"item.skipped","detail":{"itemId":"rss:aHR0cHM6Ly9leGFtcGxlLm9y","score":20,"reason":"low-relevance"},"actor":"scorer"}
+{"ts":"2026-11-27T18:09:48.585Z","run":"20261127-180948","seq":30,"event":"kill-switch.checked","detail":{"engaged":false,"via":"none"},"actor":"agent"}
+{"ts":"2026-11-27T18:09:48.586Z","run":"20261127-180948","seq":31,"event":"brief.written","detail":{"path":"/home/hatch/workspace/agentware-2026/sentinel-build/briefs/2026-W48.md","count":4},"actor":"briefer"}
+{"ts":"2026-11-27T18:09:48.586Z","run":"20261127-180948","seq":32,"event":"run.summary","detail":{"runId":"20261127-180948","mode":"mock","dryRun":false,"fetched":6,"duplicates":0,"quarantined":1,"skipped":1,"archived":4,"needsReview":0,"status":"done","stopReason":null,"startedAt":"2026-11-27T18:09:48.567Z","finishedAt":"2026-11-27T18:09:48.586Z","durationMs":19},"actor":"agent"}
