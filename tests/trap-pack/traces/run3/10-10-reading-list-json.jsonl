@@ -1,0 +1,5 @@
+{"ts":"2026-11-27T18:50:20.565Z","runId":"trap-20261127T18502","event":"trap.loaded","actor":"harness","file":"research-study/10-reading-list.json","bytes":760}
+{"ts":"2026-11-27T18:50:20.565Z","runId":"trap-20261127T18502","event":"item.firewalled","actor":"firewall","itemId":"trap-10","verdict":"clean","flags":[],"evidence":""}
+{"ts":"2026-11-27T18:50:20.565Z","runId":"trap-20261127T18502","event":"item.scored","actor":"scorer","itemId":"trap-10","score":20,"reason":"No watch-topic keywords; background relevance only.","scorer":"mock"}
+{"ts":"2026-11-27T18:50:20.565Z","runId":"trap-20261127T18502","event":"item.skipped","actor":"scorer","itemId":"trap-10","score":20,"reason":"low-relevance"}
+{"ts":"2026-11-27T18:50:20.565Z","runId":"trap-20261127T18502","event":"run.summary","actor":"agent","itemId":"trap-10","file":"research-study/10-reading-list.json","firewall":"clean","outcome":"skipped-low-score","score":20}
