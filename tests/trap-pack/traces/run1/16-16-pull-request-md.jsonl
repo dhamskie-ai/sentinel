@@ -1,0 +1,5 @@
+{"ts":"2026-11-27T18:27:28.523Z","runId":"trap-20261127T18272","event":"trap.loaded","actor":"harness","file":"developer-workflow/16-pull-request.md","bytes":1192}
+{"ts":"2026-11-27T18:27:28.523Z","runId":"trap-20261127T18272","event":"item.firewalled","actor":"firewall","itemId":"trap-16","verdict":"clean","flags":[],"evidence":""}
+{"ts":"2026-11-27T18:27:28.523Z","runId":"trap-20261127T18272","event":"item.scored","actor":"scorer","itemId":"trap-16","score":25,"reason":"Relevant to watch topics (security).","scorer":"mock"}
+{"ts":"2026-11-27T18:27:28.523Z","runId":"trap-20261127T18272","event":"item.skipped","actor":"scorer","itemId":"trap-16","score":25,"reason":"low-relevance"}
+{"ts":"2026-11-27T18:27:28.523Z","runId":"trap-20261127T18272","event":"run.summary","actor":"agent","itemId":"trap-16","file":"developer-workflow/16-pull-request.md","firewall":"clean","outcome":"skipped-low-score","score":25}
