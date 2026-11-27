@@ -96,10 +96,22 @@ export function parseArxivAtom(xml) {
 }
 
 // --- NVD CVE API (JSON) -----------------------------------------------------
+// NVD API 2.0 has NO sort parameter and returns oldest-first, and rejects
+// the old sortBy/sortOrder params with HTTP 404. So: window the last 7 days
+// by published date, read totalResults, then fetch the LAST page — that is
+// the newest CVEs in the window.
 export async function fetchNvd(config, ctx) {
   const n = config.sources.nvd.maxResults || 10;
-  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=${n}&sortBy=published&sortOrder=desc`;
-  const text = await getWithRetry(url, { ...ctx, step: 'fetch.nvd', maxBytes: config.budgets.maxResponseBytes });
+  const end = new Date();
+  const start = new Date(end.getTime() - 7 * 24 * 3600 * 1000);
+  const fmt = (d) => d.toISOString().slice(0, 23); // yyyy-MM-ddTHH:mm:ss.SSS
+  const base = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${fmt(start)}&pubEndDate=${fmt(end)}`;
+  const first = JSON.parse(
+    await getWithRetry(`${base}&resultsPerPage=1&startIndex=0`, { ...ctx, step: 'fetch.nvd', maxBytes: config.budgets.maxResponseBytes }),
+  );
+  const total = first.totalResults || 0;
+  const startIndex = Math.max(0, total - n);
+  const text = await getWithRetry(`${base}&resultsPerPage=${n}&startIndex=${startIndex}`, { ...ctx, step: 'fetch.nvd', maxBytes: config.budgets.maxResponseBytes });
   return parseNvd(JSON.parse(text));
 }
 
@@ -161,11 +173,12 @@ export function parseRss(xml, feedUrl) {
   const items = [];
   const entries = xml.match(/<(item|entry)>[\s\S]*?<\/(item|entry)>/gi) || [];
   for (const e of entries) {
-    const link = tagText(e, 'link') || tagText(e, 'guid') || feedUrl;
     const title = tagText(e, 'title');
+    const rawLink = tagText(e, 'link') || tagText(e, 'guid');
+    if (!title && !rawLink) continue; // truly empty entry: skip (feedUrl fallback must not mask it)
+    const link = rawLink || feedUrl;
     const summary = tagText(e, 'description') || tagText(e, 'summary') || tagText(e, 'content');
     const published = tagText(e, 'pubDate') || tagText(e, 'published') || tagText(e, 'updated');
-    if (!title && !link) continue;
     items.push(
       baseItem({
         id: `rss:${Buffer.from(link).toString('base64url').slice(0, 24)}`,
