@@ -26,6 +26,7 @@ export function loadConfig(root = ROOT) {
     model: env.LLM_MODEL || '',
   };
   cfg.keenableApiKey = env.KEENABLE_API_KEY || '';
+  cfg.keenableBaseUrl = (env.KEENABLE_BASE_URL || '').replace(/\/$/, '');
   // Keenable source is enabled only when a key is present in the environment.
   if (cfg.sources.keenable) {
     cfg.sources.keenable.enabled = Boolean(cfg.keenableApiKey);
