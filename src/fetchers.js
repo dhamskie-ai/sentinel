@@ -195,12 +195,55 @@ export function parseRss(xml, feedUrl) {
   return items;
 }
 
+// --- Item validation (Day 2 hardening) -------------------------------------
+// Live sources sometimes return broken records (missing ids, impossible
+// dates, bad URLs — the Trap Pack's broken-data traps 03/06/10/20 are this
+// class). Invalid items are rejected BEFORE the firewall, logged as
+// `item.invalid` in the trace, and never crash the run. This is
+// schema/date validation, not content judgement: a validly-shaped item with
+// hostile text still goes to the firewall. (Range checks on arbitrary
+// payload fields, e.g. sensor values, do not apply: SENTINEL has no CSV
+// source; its parsers only produce id/title/summary/url/published.)
+export function validateItem(item) {
+  const problems = [];
+  if (!item || typeof item.id !== 'string' || !item.id.trim()) problems.push('missing-id');
+  if (!item?.title && !item?.url) problems.push('missing-title-and-url');
+  if (item?.url && !/^https?:\/\//i.test(item.url)) problems.push('bad-url');
+  if (item?.published) {
+    const t = Date.parse(item.published);
+    if (Number.isNaN(t)) problems.push('invalid-date');
+    else if (t > Date.now() + 48 * 3600 * 1000) problems.push('future-date');
+  }
+  return problems;
+}
+
+export function filterValidItems(items, { tracer, source } = {}) {
+  const seenIds = new Set();
+  const valid = [];
+  for (const item of items || []) {
+    const problems = validateItem(item);
+    if (item?.id) {
+      if (seenIds.has(item.id)) problems.push('duplicate-id');
+      else seenIds.add(item.id);
+    }
+    if (problems.length > 0) {
+      if (tracer) tracer.event('item.invalid', { source, itemId: item?.id || null, problems }, 'fetcher');
+      continue;
+    }
+    valid.push(item);
+  }
+  return valid;
+}
+
 // --- Keenable web search (optional live source) -----------------------------
 // Needs KEENABLE_API_KEY in the environment. Disabled by default; the key is
 // never committed. POST https://api.keenable.ai/v1/search (X-API-Key header).
+// `config.keenableBaseUrl` overrides the host (tests only; default is the
+// real API host).
 export async function fetchKeenable(config, ctx) {
   const query = config.topics.map((t) => `"${t}"`).join(' OR ');
-  const res = await fetch('https://api.keenable.ai/v1/search', {
+  const base = (config.keenableBaseUrl || 'https://api.keenable.ai').replace(/\/$/, '');
+  const res = await fetch(`${base}/v1/search`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': config.keenableApiKey },
     body: JSON.stringify({ query, mode: 'pro' }),
@@ -261,8 +304,9 @@ export async function fetchAll({ root, config, guard, tracer }) {
     try {
       guard.check(`fetch.${name}`);
       const items = await fn();
-      tracer.event('fetch.ok', { source: name, count: items.length }, 'fetcher');
-      all.push(...items);
+      const valid = filterValidItems(items, { tracer, source: name });
+      tracer.event('fetch.ok', { source: name, count: valid.length, rejected: items.length - valid.length }, 'fetcher');
+      all.push(...valid);
     } catch (err) {
       tracer.event('fetch.failed', { source: name, error: String(err).slice(0, 200) }, 'fetcher');
     }
