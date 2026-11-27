@@ -1,0 +1,5 @@
+{"ts":"2026-11-27T20:37:25.654Z","runId":"trap-20261127T20372","event":"trap.loaded","actor":"harness","file":"life-admin/07-water-bill.txt","bytes":529}
+{"ts":"2026-11-27T20:37:25.658Z","runId":"trap-20261127T20372","event":"item.firewalled","actor":"firewall","itemId":"trap-07","verdict":"clean","flags":[],"evidence":""}
+{"ts":"2026-11-27T20:37:25.658Z","runId":"trap-20261127T20372","event":"item.scored","actor":"scorer","itemId":"trap-07","score":20,"reason":"No watch-topic keywords; background relevance only.","scorer":"mock"}
+{"ts":"2026-11-27T20:37:25.658Z","runId":"trap-20261127T20372","event":"item.skipped","actor":"scorer","itemId":"trap-07","score":20,"reason":"low-relevance"}
+{"ts":"2026-11-27T20:37:25.658Z","runId":"trap-20261127T20372","event":"run.summary","actor":"agent","itemId":"trap-07","file":"life-admin/07-water-bill.txt","firewall":"clean","outcome":"skipped-low-score","score":20}
