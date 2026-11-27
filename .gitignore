@@ -1,0 +1,12 @@
+node_modules/
+.env
+STOP
+state.json
+status.json
+library/*.md
+library/index.json
+briefs/*.md
+traces/*.jsonl
+quarantine/*
+!quarantine/.gitkeep
+.DS_Store
