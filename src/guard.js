@@ -4,7 +4,7 @@
 // kill switch or an exhausted budget ends the run safely with exit code 0
 // and status `stopped`.
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, relative, sep } from 'node:path';
 
 export class GuardBlocked extends Error {
   constructor(reason, detail = {}) {
@@ -64,14 +64,18 @@ export class Guard {
     this.checkBudgets(step);
   }
 
-  /** Only HTTP GET to a domain on the allowlist may leave the machine. */
+  /** Only HTTP(S) GET to a domain on the allowlist may leave the machine. */
   assertAllowedUrl(url, step) {
-    let host;
+    let parsed;
     try {
-      host = new URL(url).hostname;
+      parsed = new URL(url);
     } catch {
       throw new GuardBlocked('disallowed-url', { step, url: String(url).slice(0, 120) });
     }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new GuardBlocked('disallowed-url', { step, url: String(url).slice(0, 120) });
+    }
+    const host = parsed.hostname;
     const ok = this.config.allowedDomains.some((d) => host === d || host.endsWith(`.${d}`));
     if (!ok) {
       throw new GuardBlocked('disallowed-url', { step, host });
@@ -79,11 +83,16 @@ export class Guard {
     return true;
   }
 
-  /** Only writes inside the agent workspace are allowed. */
+  /** Only writes inside the agent workspace are allowed.
+   * The path is resolved against the workspace root first, so a
+   * `library/../../etc/passwd` style traversal can never pass: the
+   * check runs on the resolved location, not the raw string. */
   assertAllowedWrite(path, step) {
     const allowed = ['library', 'briefs', 'traces', 'quarantine', 'state.json', 'status.json'];
-    const rel = path.startsWith(this.root) ? path.slice(this.root.length + 1) : path;
-    const ok = allowed.some((a) => rel === a || rel.startsWith(`${a}/`));
+    const resolved = resolve(this.root, path);
+    const rel = relative(this.root, resolved);
+    const first = rel.split(sep)[0];
+    const ok = rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && allowed.includes(first);
     if (!ok) {
       throw new GuardBlocked('disallowed-write', { step, path: rel });
     }
